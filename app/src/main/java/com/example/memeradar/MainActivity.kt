@@ -91,10 +91,10 @@ class MainActivity : Activity() {
 
         if (!accepted) {
             showRootScreen(screenDisclaimer)
-        } else if (user == null) {
+        } else if (user == null || user.isEmpty()) {
             showRootScreen(screenAuth)
         } else {
-            tvHeaderSub.text = "الحساب: $user • رادار 100K → 500K"
+            tvHeaderSub.text = "الحساب: " + user + " • رادار 100K → 500K"
             showRootScreen(screenApp)
             switchTab("coins")
         }
@@ -103,21 +103,28 @@ class MainActivity : Activity() {
     }
 
     private fun showRootScreen(target: View) {
-        screenDisclaimer.visibility = if (target === screenDisclaimer) View.VISIBLE else View.GONE
-        screenAuth.visibility = if (target === screenAuth) View.VISIBLE else View.GONE
-        screenApp.visibility = if (target === screenApp) View.VISIBLE else View.GONE
+        if (target === screenDisclaimer) {
+            screenDisclaimer.visibility = View.VISIBLE
+            screenAuth.visibility = View.GONE
+            screenApp.visibility = View.GONE
+        } else if (target === screenAuth) {
+            screenDisclaimer.visibility = View.GONE
+            screenAuth.visibility = View.VISIBLE
+            screenApp.visibility = View.GONE
+        } else {
+            screenDisclaimer.visibility = View.GONE
+            screenAuth.visibility = View.GONE
+            screenApp.visibility = View.VISIBLE
+        }
     }
 
-    private fun boxDrawable(
-        fill: Int = cCard,
-        stroke: Int = cBorder,
-        radius: Float = 26f,
-        strokeWidth: Int = 2
-    ): GradientDrawable {
+    private fun boxDrawable(fill: Int, stroke: Int, radius: Float, strokeWidth: Int): GradientDrawable {
         val gd = GradientDrawable()
         gd.setColor(fill)
         gd.cornerRadius = radius
-        gd.setStroke(strokeWidth, stroke)
+        if (strokeWidth > 0) {
+            gd.setStroke(strokeWidth, stroke)
+        }
         return gd
     }
 
@@ -180,10 +187,10 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT,
             122
         )
-        btnAccept.setOnClickListener {
+        btnAccept.setOnClickListener(View.OnClickListener {
             prefs.edit().putBoolean("accepted_risk", true).apply()
             showRootScreen(screenAuth)
-        }
+        })
 
         screenDisclaimer.addView(badge)
         screenDisclaimer.addView(card)
@@ -263,7 +270,7 @@ class MainActivity : Activity() {
         tvToggle.textSize = 13.5f
         tvToggle.gravity = Gravity.CENTER
         tvToggle.setPadding(16, 26, 16, 12)
-        tvToggle.setOnClickListener {
+        tvToggle.setOnClickListener(View.OnClickListener {
             isRegister = !isRegister
             if (isRegister) {
                 btnSubmit.text = "إنشاء حساب"
@@ -274,15 +281,15 @@ class MainActivity : Activity() {
                 subTitle.text = "تسجيل الدخول إلى حسابك ومتابعة تجاربك"
                 tvToggle.text = "ليس لديك حساب؟ إنشاء حساب جديد"
             }
-        }
+        })
 
-        btnSubmit.setOnClickListener {
+        btnSubmit.setOnClickListener(View.OnClickListener {
             val acc = etAccount.text.toString().trim()
             val pw = etPass.text.toString().trim()
 
             if (acc.isEmpty() || pw.length < 4) {
                 Toast.makeText(this, "أدخل اسم الحساب وكلمة مرور (4 أحرف فأكثر)", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+                return@OnClickListener
             }
 
             if (isRegister) {
@@ -292,7 +299,7 @@ class MainActivity : Activity() {
                     .putString("current_user", acc)
                     .apply()
                 Toast.makeText(this, "تم إنشاء الحساب بنجاح", Toast.LENGTH_SHORT).show()
-                tvHeaderSub.text = "الحساب: $acc • رادار 100K → 500K"
+                tvHeaderSub.text = "الحساب: " + acc + " • رادار 100K → 500K"
                 showRootScreen(screenApp)
                 switchTab("coins")
             } else {
@@ -304,14 +311,14 @@ class MainActivity : Activity() {
                         prefs.edit().putString("acc_name", acc).putString("acc_pass", pw).apply()
                     }
                     prefs.edit().putString("current_user", acc).apply()
-                    tvHeaderSub.text = "الحساب: $acc • رادار 100K → 500K"
+                    tvHeaderSub.text = "الحساب: " + acc + " • رادار 100K → 500K"
                     showRootScreen(screenApp)
                     switchTab("coins")
                 } else {
                     Toast.makeText(this, "اسم الحساب أو كلمة المرور غير صحيحة", Toast.LENGTH_SHORT).show()
                 }
             }
-        }
+        })
 
         screenAuth.addView(logoTitle)
         screenAuth.addView(subTitle)
@@ -359,7 +366,7 @@ class MainActivity : Activity() {
         val guideLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, 84)
         guideLp.setMargins(0, 0, 10, 0)
         btnGuide.layoutParams = guideLp
-        btnGuide.setOnClickListener { openInstructionsDialog() }
+        btnGuide.setOnClickListener(View.OnClickListener { openInstructionsDialog() })
 
         val btnSignOut = Button(this)
         btnSignOut.text = "خروج"
@@ -367,10 +374,10 @@ class MainActivity : Activity() {
         btnSignOut.textSize = 11.5f
         btnSignOut.background = boxDrawable(cCardSoft, cBorder, 16f, 2)
         btnSignOut.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, 84)
-        btnSignOut.setOnClickListener {
+        btnSignOut.setOnClickListener(View.OnClickListener {
             prefs.edit().remove("current_user").apply()
             showRootScreen(screenAuth)
-        }
+        })
 
         topBar.addView(topTextBox)
         topBar.addView(btnGuide)
@@ -401,14 +408,14 @@ class MainActivity : Activity() {
         val nav1Lp = LinearLayout.LayoutParams(0, 106, 1f)
         nav1Lp.setMargins(0, 0, 10, 0)
         btnNavCoins.layoutParams = nav1Lp
-        btnNavCoins.setOnClickListener { switchTab("coins") }
+        btnNavCoins.setOnClickListener(View.OnClickListener { switchTab("coins") })
 
         btnNavProfile = Button(this)
         btnNavProfile.text = "👤 ملفي وتحليل تجاربي"
         btnNavProfile.textSize = 13f
         btnNavProfile.setTypeface(null, Typeface.BOLD)
         btnNavProfile.layoutParams = LinearLayout.LayoutParams(0, 106, 1f)
-        btnNavProfile.setOnClickListener { switchTab("profile") }
+        btnNavProfile.setOnClickListener(View.OnClickListener { switchTab("profile") })
 
         bottomBar.addView(btnNavCoins)
         bottomBar.addView(btnNavProfile)
@@ -489,32 +496,34 @@ class MainActivity : Activity() {
         btnScan.background = boxDrawable(cCard, cYellow, 16f, 2)
         btnScan.layoutParams = LinearLayout.LayoutParams(0, 82, 1f)
 
-        btnAll.setOnClickListener {
+        btnAll.setOnClickListener(View.OnClickListener {
             btnAll.setTextColor(cBlack)
             btnAll.background = boxDrawable(cYellow, cYellow, 16f, 0)
             btnStrong.setTextColor(cWhite)
             btnStrong.background = boxDrawable(cCard, cBorder, 16f, 2)
             renderCoins(coins)
-        }
+        })
 
-        btnStrong.setOnClickListener {
+        btnStrong.setOnClickListener(View.OnClickListener {
             btnStrong.setTextColor(cBlack)
             btnStrong.background = boxDrawable(cYellow, cYellow, 16f, 0)
             btnAll.setTextColor(cWhite)
             btnAll.background = boxDrawable(cCard, cBorder, 16f, 2)
             val filtered = ArrayList<CoinItem>()
             for (c in coins) {
-                if (c.score >= 80) filtered.add(c)
+                if (c.score >= 80) {
+                    filtered.add(c)
+                }
             }
             renderCoins(filtered)
-        }
+        })
 
-        btnScan.setOnClickListener {
+        btnScan.setOnClickListener(View.OnClickListener {
             Toast.makeText(this, "تم تحديث قراءة العملات حول 100K", Toast.LENGTH_SHORT).show()
             val shuffled = ArrayList(coins)
             shuffled.shuffle()
             renderCoins(shuffled)
-        }
+        })
 
         controlsRow.addView(btnAll)
         controlsRow.addView(btnStrong)
@@ -531,17 +540,4 @@ class MainActivity : Activity() {
     private fun renderCoins(list: List<CoinItem>) {
         coinsListContainer.removeAllViews()
 
-        for (item in list) {
-            val card = LinearLayout(this)
-            card.orientation = LinearLayout.VERTICAL
-            card.setPadding(30, 26, 30, 26)
-            card.background = boxDrawable(cCard, cBorder, 24f, 2)
-            val cardLp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            cardLp.setMargins(0, 0, 0, 16)
-            card.layoutParams = cardLp
-
-            val topRow = LinearLayout(this)
-            topRow.orienta
+        
