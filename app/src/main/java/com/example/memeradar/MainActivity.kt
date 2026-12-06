@@ -1,4 +1,4 @@
-package com.zeno.memehunter
+package com.example.memehunter
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -7,13 +7,21 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Color
+import android.graphics.PorterDuff
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
-import android.widget.*
+import android.widget.Button
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
 
 data class CoinItem(
     val name: String,
@@ -58,8 +66,8 @@ class MainActivity : Activity() {
     private lateinit var tvHeaderSub: TextView
 
     private var isRegister = false
-    private val coins = mutableListOf<CoinItem>()
-    private val trials = mutableListOf<TrialLog>()
+    private val coins = ArrayList<CoinItem>()
+    private val trials = ArrayList<TrialLog>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,9 +75,8 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences("MemeHunterAppPrefs", Context.MODE_PRIVATE)
         seedData()
 
-        rootLayout = FrameLayout(this).apply {
-            setBackgroundColor(cBlack)
-        }
+        rootLayout = FrameLayout(this)
+        rootLayout.setBackgroundColor(cBlack)
 
         buildDisclaimer(prefs)
         buildAuth(prefs)
@@ -82,23 +89,23 @@ class MainActivity : Activity() {
         val accepted = prefs.getBoolean("accepted_risk", false)
         val user = prefs.getString("current_user", null)
 
-        when {
-            !accepted -> showRootScreen(screenDisclaimer)
-            user == null -> showRootScreen(screenAuth)
-            else -> {
-                tvHeaderSub.text = "الحساب: $user • رادار 100K → 500K"
-                showRootScreen(screenApp)
-                switchTab("coins")
-            }
+        if (!accepted) {
+            showRootScreen(screenDisclaimer)
+        } else if (user == null) {
+            showRootScreen(screenAuth)
+        } else {
+            tvHeaderSub.text = "الحساب: $user • رادار 100K → 500K"
+            showRootScreen(screenApp)
+            switchTab("coins")
         }
 
         setContentView(rootLayout)
     }
 
     private fun showRootScreen(target: View) {
-        screenDisclaimer.visibility = if (target == screenDisclaimer) View.VISIBLE else View.GONE
-        screenAuth.visibility = if (target == screenAuth) View.VISIBLE else View.GONE
-        screenApp.visibility = if (target == screenApp) View.VISIBLE else View.GONE
+        screenDisclaimer.visibility = if (target === screenDisclaimer) View.VISIBLE else View.GONE
+        screenAuth.visibility = if (target === screenAuth) View.VISIBLE else View.GONE
+        screenApp.visibility = if (target === screenApp) View.VISIBLE else View.GONE
     }
 
     private fun boxDrawable(
@@ -107,81 +114,75 @@ class MainActivity : Activity() {
         radius: Float = 26f,
         strokeWidth: Int = 2
     ): GradientDrawable {
-        return GradientDrawable().apply {
-            setColor(fill)
-            cornerRadius = radius
-            setStroke(strokeWidth, stroke)
-        }
+        val gd = GradientDrawable()
+        gd.setColor(fill)
+        gd.cornerRadius = radius
+        gd.setStroke(strokeWidth, stroke)
+        return gd
     }
 
     private fun buildDisclaimer(prefs: SharedPreferences) {
-        screenDisclaimer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(44, 44, 44, 44)
-            setBackgroundColor(cBlack)
-        }
+        screenDisclaimer = LinearLayout(this)
+        screenDisclaimer.orientation = LinearLayout.VERTICAL
+        screenDisclaimer.gravity = Gravity.CENTER
+        screenDisclaimer.setPadding(44, 44, 44, 44)
+        screenDisclaimer.setBackgroundColor(cBlack)
 
-        val badge = TextView(this).apply {
-            text = "⚠️ تحذير الانتباه وإدارة المخاطر"
-            setTextColor(cBlack)
-            textSize = 14f
-            setTypeface(null, Typeface.BOLD)
-            setPadding(28, 12, 28, 12)
-            background = boxDrawable(cYellow, cYellow, 30f, 0)
-        }
+        val badge = TextView(this)
+        badge.text = "⚠️ تحذير الانتباه وإدارة المخاطر"
+        badge.setTextColor(cBlack)
+        badge.textSize = 14f
+        badge.setTypeface(null, Typeface.BOLD)
+        badge.setPadding(28, 12, 28, 12)
+        badge.background = boxDrawable(cYellow, cYellow, 30f, 0)
 
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(36, 36, 36, 36)
-            background = boxDrawable(cCard, cYellow, 28f, 2)
-            val lp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            lp.setMargins(0, 28, 0, 34)
-            layoutParams = lp
-        }
+        val card = LinearLayout(this)
+        card.orientation = LinearLayout.VERTICAL
+        card.setPadding(36, 36, 36, 36)
+        card.background = boxDrawable(cCard, cYellow, 28f, 2)
+        val cardLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        cardLp.setMargins(0, 28, 0, 34)
+        card.layoutParams = cardLp
 
-        val title = TextView(this).apply {
-            text = "اقرأ هذا التنبيه بعناية قبل المتابعة"
-            setTextColor(cWhite)
-            textSize = 17f
-            setTypeface(null, Typeface.BOLD)
-        }
+        val title = TextView(this)
+        title.text = "اقرأ هذا التنبيه بعناية قبل المتابعة"
+        title.setTextColor(cWhite)
+        title.textSize = 17f
+        title.setTypeface(null, Typeface.BOLD)
 
-        val body = TextView(this).apply {
-            text = "• صعود أي عملة ميم من 100K إلى 500K غير مضمون بنسبة 100%.\n\n" +
-                   "• النسب المعروضة (65% - 90%) تعبّر عن قوة تطابق البيانات والزخم، وليست وعداً بالربح.\n\n" +
-                   "• انتبه لأموالك، راقب السيولة، ولا تدخل بما لا تتحمل خسارته؛ أنت المسؤول الأول عن قراراتك."
-            setTextColor(cGray)
-            textSize = 13.5f
-            setLineSpacing(8f, 1.15f)
-            val lp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            lp.setMargins(0, 18, 0, 0)
-            layoutParams = lp
-        }
+        val body = TextView(this)
+        body.text = "• صعود أي عملة ميم من 100K إلى 500K غير مضمون بنسبة 100%.\n\n" +
+                "• النسب المعروضة (65% - 90%) تعبّر عن قوة تطابق البيانات والزخم، وليست وعداً بالربح.\n\n" +
+                "• انتبه لأموالك، راقب السيولة، ولا تدخل بما لا تتحمل خسارته؛ أنت المسؤول الأول عن قراراتك."
+        body.setTextColor(cGray)
+        body.textSize = 13.5f
+        body.setLineSpacing(8f, 1.15f)
+        val bodyLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        bodyLp.setMargins(0, 18, 0, 0)
+        body.layoutParams = bodyLp
 
         card.addView(title)
         card.addView(body)
 
-        val btnAccept = Button(this).apply {
-            text = "أنتبه للمخاطر وأوافق على الدخول"
-            setTextColor(cBlack)
-            textSize = 15f
-            setTypeface(null, Typeface.BOLD)
-            background = boxDrawable(cYellow, cYellow, 22f, 0)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                122
-            )
-            setOnClickListener {
-                prefs.edit().putBoolean("accepted_risk", true).apply()
-                showRootScreen(screenAuth)
-            }
+        val btnAccept = Button(this)
+        btnAccept.text = "أنتبه للمخاطر وأوافق على الدخول"
+        btnAccept.setTextColor(cBlack)
+        btnAccept.textSize = 15f
+        btnAccept.setTypeface(null, Typeface.BOLD)
+        btnAccept.background = boxDrawable(cYellow, cYellow, 22f, 0)
+        btnAccept.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            122
+        )
+        btnAccept.setOnClickListener {
+            prefs.edit().putBoolean("accepted_risk", true).apply()
+            showRootScreen(screenAuth)
         }
 
         screenDisclaimer.addView(badge)
@@ -190,95 +191,88 @@ class MainActivity : Activity() {
     }
 
     private fun buildAuth(prefs: SharedPreferences) {
-        screenAuth = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(44, 44, 44, 44)
-            setBackgroundColor(cBlack)
-        }
+        screenAuth = LinearLayout(this)
+        screenAuth.orientation = LinearLayout.VERTICAL
+        screenAuth.gravity = Gravity.CENTER
+        screenAuth.setPadding(44, 44, 44, 44)
+        screenAuth.setBackgroundColor(cBlack)
 
-        val logoTitle = TextView(this).apply {
-            text = "MEME RADAR"
-            setTextColor(cYellow)
-            textSize = 28f
-            setTypeface(null, Typeface.BOLD)
-            gravity = Gravity.CENTER
-        }
+        val logoTitle = TextView(this)
+        logoTitle.text = "MEME RADAR"
+        logoTitle.setTextColor(cYellow)
+        logoTitle.textSize = 28f
+        logoTitle.setTypeface(null, Typeface.BOLD)
+        logoTitle.gravity = Gravity.CENTER
 
-        val subTitle = TextView(this).apply {
-            text = "تسجيل الدخول إلى حسابك ومتابعة تجاربك"
-            setTextColor(cWhite)
-            textSize = 13.5f
-            gravity = Gravity.CENTER
-            val lp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            lp.setMargins(0, 10, 0, 36)
-            layoutParams = lp
-        }
+        val subTitle = TextView(this)
+        subTitle.text = "تسجيل الدخول إلى حسابك ومتابعة تجاربك"
+        subTitle.setTextColor(cWhite)
+        subTitle.textSize = 13.5f
+        subTitle.gravity = Gravity.CENTER
+        val subLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        subLp.setMargins(0, 10, 0, 36)
+        subTitle.layoutParams = subLp
 
-        val etAccount = EditText(this).apply {
-            hint = "اسم الحساب أو البريد الإلكتروني"
-            setHintTextColor(cGray)
-            setTextColor(cWhite)
-            textSize = 14f
-            inputType = InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-            setPadding(32, 28, 32, 28)
-            background = boxDrawable(cCard, cBorder, 20f, 2)
-            val lp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            lp.setMargins(0, 0, 0, 20)
-            layoutParams = lp
-        }
+        val etAccount = EditText(this)
+        etAccount.hint = "اسم الحساب أو البريد الإلكتروني"
+        etAccount.setHintTextColor(cGray)
+        etAccount.setTextColor(cWhite)
+        etAccount.textSize = 14f
+        etAccount.inputType = InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        etAccount.setPadding(32, 28, 32, 28)
+        etAccount.background = boxDrawable(cCard, cBorder, 20f, 2)
+        val accLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        accLp.setMargins(0, 0, 0, 20)
+        etAccount.layoutParams = accLp
 
-        val etPass = EditText(this).apply {
-            hint = "كلمة المرور"
-            setHintTextColor(cGray)
-            setTextColor(cWhite)
-            textSize = 14f
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setPadding(32, 28, 32, 28)
-            background = boxDrawable(cCard, cBorder, 20f, 2)
-            val lp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            lp.setMargins(0, 0, 0, 30)
-            layoutParams = lp
-        }
+        val etPass = EditText(this)
+        etPass.hint = "كلمة المرور"
+        etPass.setHintTextColor(cGray)
+        etPass.setTextColor(cWhite)
+        etPass.textSize = 14f
+        etPass.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        etPass.setPadding(32, 28, 32, 28)
+        etPass.background = boxDrawable(cCard, cBorder, 20f, 2)
+        val passLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        passLp.setMargins(0, 0, 0, 30)
+        etPass.layoutParams = passLp
 
-        val btnSubmit = Button(this).apply {
-            text = "تسجيل الدخول"
-            setTextColor(cBlack)
-            textSize = 15f
-            setTypeface(null, Typeface.BOLD)
-            background = boxDrawable(cYellow, cYellow, 22f, 0)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                122
-            )
-        }
+        val btnSubmit = Button(this)
+        btnSubmit.text = "تسجيل الدخول"
+        btnSubmit.setTextColor(cBlack)
+        btnSubmit.textSize = 15f
+        btnSubmit.setTypeface(null, Typeface.BOLD)
+        btnSubmit.background = boxDrawable(cYellow, cYellow, 22f, 0)
+        btnSubmit.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            122
+        )
 
-        val tvToggle = TextView(this).apply {
-            text = "ليس لديك حساب؟ إنشاء حساب جديد"
-            setTextColor(cYellowSoft)
-            textSize = 13.5f
-            gravity = Gravity.CENTER
-            setPadding(16, 26, 16, 12)
-            setOnClickListener {
-                isRegister = !isRegister
-                if (isRegister) {
-                    btnSubmit.text = "إنشاء حساب"
-                    subTitle.text = "أنشئ حساباً جديداً لحفظ بياناتك وتحليل تجاربك"
-                    text = "لديك حساب؟ تسجيل الدخول"
-                } else {
-                    btnSubmit.text = "تسجيل الدخول"
-                    subTitle.text = "تسجيل الدخول إلى حسابك ومتابعة تجاربك"
-                    text = "ليس لديك حساب؟ إنشاء حساب جديد"
-                }
+        val tvToggle = TextView(this)
+        tvToggle.text = "ليس لديك حساب؟ إنشاء حساب جديد"
+        tvToggle.setTextColor(cYellowSoft)
+        tvToggle.textSize = 13.5f
+        tvToggle.gravity = Gravity.CENTER
+        tvToggle.setPadding(16, 26, 16, 12)
+        tvToggle.setOnClickListener {
+            isRegister = !isRegister
+            if (isRegister) {
+                btnSubmit.text = "إنشاء حساب"
+                subTitle.text = "أنشئ حساباً جديداً لحفظ بياناتك وتحليل تجاربك"
+                tvToggle.text = "لديك حساب؟ تسجيل الدخول"
+            } else {
+                btnSubmit.text = "تسجيل الدخول"
+                subTitle.text = "تسجيل الدخول إلى حسابك ومتابعة تجاربك"
+                tvToggle.text = "ليس لديك حساب؟ إنشاء حساب جديد"
             }
         }
 
@@ -328,76 +322,66 @@ class MainActivity : Activity() {
     }
 
     private fun buildApp(prefs: SharedPreferences) {
-        screenApp = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(cBlack)
-        }
+        screenApp = LinearLayout(this)
+        screenApp.orientation = LinearLayout.VERTICAL
+        screenApp.setBackgroundColor(cBlack)
 
-        // شريط علوي نظيف بالأسود والأصفر والأبيض
-        val topBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(28, 22, 28, 22)
-            setBackgroundColor(cCard)
-        }
+        val topBar = LinearLayout(this)
+        topBar.orientation = LinearLayout.HORIZONTAL
+        topBar.gravity = Gravity.CENTER_VERTICAL
+        topBar.setPadding(28, 22, 28, 22)
+        topBar.setBackgroundColor(cCard)
 
-        val topTextBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
+        val topTextBox = LinearLayout(this)
+        topTextBox.orientation = LinearLayout.VERTICAL
+        topTextBox.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
 
-        val topTitle = TextView(this).apply {
-            text = "⚡ PUMP RADAR"
-            setTextColor(cYellow)
-            textSize = 18f
-            setTypeface(null, Typeface.BOLD)
-        }
+        val topTitle = TextView(this)
+        topTitle.text = "⚡ PUMP RADAR"
+        topTitle.setTextColor(cYellow)
+        topTitle.textSize = 18f
+        topTitle.setTypeface(null, Typeface.BOLD)
 
-        tvHeaderSub = TextView(this).apply {
-            text = "رادار 100K → 500K"
-            setTextColor(cWhite)
-            textSize = 11.5f
-        }
+        tvHeaderSub = TextView(this)
+        tvHeaderSub.text = "رادار 100K → 500K"
+        tvHeaderSub.setTextColor(cWhite)
+        tvHeaderSub.textSize = 11.5f
 
         topTextBox.addView(topTitle)
         topTextBox.addView(tvHeaderSub)
 
-        val btnGuide = Button(this).apply {
-            text = "التعليمات"
-            setTextColor(cBlack)
-            textSize = 11.5f
-            setTypeface(null, Typeface.BOLD)
-            background = boxDrawable(cYellow, cYellow, 16f, 0)
-            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, 84)
-            lp.setMargins(0, 0, 10, 0)
-            layoutParams = lp
-            setOnClickListener { openInstructionsDialog() }
-        }
+        val btnGuide = Button(this)
+        btnGuide.text = "التعليمات"
+        btnGuide.setTextColor(cBlack)
+        btnGuide.textSize = 11.5f
+        btnGuide.setTypeface(null, Typeface.BOLD)
+        btnGuide.background = boxDrawable(cYellow, cYellow, 16f, 0)
+        val guideLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, 84)
+        guideLp.setMargins(0, 0, 10, 0)
+        btnGuide.layoutParams = guideLp
+        btnGuide.setOnClickListener { openInstructionsDialog() }
 
-        val btnSignOut = Button(this).apply {
-            text = "خروج"
-            setTextColor(cWhite)
-            textSize = 11.5f
-            background = boxDrawable(cCardSoft, cBorder, 16f, 2)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, 84)
-            setOnClickListener {
-                prefs.edit().remove("current_user").apply()
-                showRootScreen(screenAuth)
-            }
+        val btnSignOut = Button(this)
+        btnSignOut.text = "خروج"
+        btnSignOut.setTextColor(cWhite)
+        btnSignOut.textSize = 11.5f
+        btnSignOut.background = boxDrawable(cCardSoft, cBorder, 16f, 2)
+        btnSignOut.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, 84)
+        btnSignOut.setOnClickListener {
+            prefs.edit().remove("current_user").apply()
+            showRootScreen(screenAuth)
         }
 
         topBar.addView(topTextBox)
         topBar.addView(btnGuide)
         topBar.addView(btnSignOut)
 
-        // منطقة المحتوى الوسطى (تضم الخانتين)
-        val bodyContainer = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-            )
-        }
+        val bodyContainer = FrameLayout(this)
+        bodyContainer.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            0,
+            1f
+        )
 
         buildCoinsTab()
         buildProfileTab()
@@ -405,30 +389,26 @@ class MainActivity : Activity() {
         bodyContainer.addView(tabCoinsView)
         bodyContainer.addView(tabProfileView)
 
-        // شريط سفلي بخانتين فقط: (1) العملات مثل Pump.fun ، (2) ملف شخصي يحلل تجاربك
-        val bottomBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(20, 14, 20, 16)
-            setBackgroundColor(cCard)
-        }
+        val bottomBar = LinearLayout(this)
+        bottomBar.orientation = LinearLayout.HORIZONTAL
+        bottomBar.setPadding(20, 14, 20, 16)
+        bottomBar.setBackgroundColor(cCard)
 
-        btnNavCoins = Button(this).apply {
-            text = "🪙 العملات (Pump)"
-            textSize = 13f
-            setTypeface(null, Typeface.BOLD)
-            val lp = LinearLayout.LayoutParams(0, 106, 1f)
-            lp.setMargins(0, 0, 10, 0)
-            layoutParams = lp
-            setOnClickListener { switchTab("coins") }
-        }
+        btnNavCoins = Button(this)
+        btnNavCoins.text = "🪙 العملات (Pump)"
+        btnNavCoins.textSize = 13f
+        btnNavCoins.setTypeface(null, Typeface.BOLD)
+        val nav1Lp = LinearLayout.LayoutParams(0, 106, 1f)
+        nav1Lp.setMargins(0, 0, 10, 0)
+        btnNavCoins.layoutParams = nav1Lp
+        btnNavCoins.setOnClickListener { switchTab("coins") }
 
-        btnNavProfile = Button(this).apply {
-            text = "👤 ملفي وتحليل تجاربي"
-            textSize = 13f
-            setTypeface(null, Typeface.BOLD)
-            layoutParams = LinearLayout.LayoutParams(0, 106, 1f)
-            setOnClickListener { switchTab("profile") }
-        }
+        btnNavProfile = Button(this)
+        btnNavProfile.text = "👤 ملفي وتحليل تجاربي"
+        btnNavProfile.textSize = 13f
+        btnNavProfile.setTypeface(null, Typeface.BOLD)
+        btnNavProfile.layoutParams = LinearLayout.LayoutParams(0, 106, 1f)
+        btnNavProfile.setOnClickListener { switchTab("profile") }
 
         bottomBar.addView(btnNavCoins)
         bottomBar.addView(btnNavProfile)
@@ -465,56 +445,49 @@ class MainActivity : Activity() {
     }
 
     private fun buildCoinsTab() {
-        tabCoinsView = ScrollView(this).apply {
-            setBackgroundColor(cBlack)
-        }
+        tabCoinsView = ScrollView(this)
+        tabCoinsView.setBackgroundColor(cBlack)
 
-        val wrapper = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(22, 16, 22, 24)
-        }
+        val wrapper = LinearLayout(this)
+        wrapper.orientation = LinearLayout.VERTICAL
+        wrapper.setPadding(22, 16, 22, 24)
 
-        // تحكم سلس بأسلوب FOMO (أزرار فلترة سريعة + تحديث)
-        val controlsRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            val lp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            lp.setMargins(0, 0, 0, 14)
-            layoutParams = lp
-        }
+        val controlsRow = LinearLayout(this)
+        controlsRow.orientation = LinearLayout.HORIZONTAL
+        val ctrlLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        ctrlLp.setMargins(0, 0, 0, 14)
+        controlsRow.layoutParams = ctrlLp
 
-        val btnAll = Button(this).apply {
-            text = "الكل"
-            setTextColor(cBlack)
-            textSize = 12f
-            setTypeface(null, Typeface.BOLD)
-            background = boxDrawable(cYellow, cYellow, 16f, 0)
-            val lp = LinearLayout.LayoutParams(0, 82, 1f)
-            lp.setMargins(0, 0, 8, 0)
-            layoutParams = lp
-        }
+        val btnAll = Button(this)
+        btnAll.text = "الكل"
+        btnAll.setTextColor(cBlack)
+        btnAll.textSize = 12f
+        btnAll.setTypeface(null, Typeface.BOLD)
+        btnAll.background = boxDrawable(cYellow, cYellow, 16f, 0)
+        val allLp = LinearLayout.LayoutParams(0, 82, 1f)
+        allLp.setMargins(0, 0, 8, 0)
+        btnAll.layoutParams = allLp
 
-        val btnStrong = Button(this).apply {
-            text = "إشارة +80%"
-            setTextColor(cWhite)
-            textSize = 12f
-            setTypeface(null, Typeface.BOLD)
-            background = boxDrawable(cCard, cBorder, 16f, 2)
-            val lp = LinearLayout.LayoutParams(0, 82, 1f)
-            lp.setMargins(0, 0, 8, 0)
-            layoutParams = lp
-        }
+        val btnStrong = Button(this)
+        btnStrong.text = "إشارة +80%"
+        btnStrong.setTextColor(cWhite)
+        btnStrong.textSize = 12f
+        btnStrong.setTypeface(null, Typeface.BOLD)
+        btnStrong.background = boxDrawable(cCard, cBorder, 16f, 2)
+        val strongLp = LinearLayout.LayoutParams(0, 82, 1f)
+        strongLp.setMargins(0, 0, 8, 0)
+        btnStrong.layoutParams = strongLp
 
-        val btnScan = Button(this).apply {
-            text = "⚡ فحص سريع"
-            setTextColor(cYellow)
-            textSize = 12f
-            setTypeface(null, Typeface.BOLD)
-            background = boxDrawable(cCard, cYellow, 16f, 2)
-            layoutParams = LinearLayout.LayoutParams(0, 82, 1f)
-        }
+        val btnScan = Button(this)
+        btnScan.text = "⚡ فحص سريع"
+        btnScan.setTextColor(cYellow)
+        btnScan.textSize = 12f
+        btnScan.setTypeface(null, Typeface.BOLD)
+        btnScan.background = boxDrawable(cCard, cYellow, 16f, 2)
+        btnScan.layoutParams = LinearLayout.LayoutParams(0, 82, 1f)
 
         btnAll.setOnClickListener {
             btnAll.setTextColor(cBlack)
@@ -529,21 +502,26 @@ class MainActivity : Activity() {
             btnStrong.background = boxDrawable(cYellow, cYellow, 16f, 0)
             btnAll.setTextColor(cWhite)
             btnAll.background = boxDrawable(cCard, cBorder, 16f, 2)
-            renderCoins(coins.filter { it.score >= 80 })
+            val filtered = ArrayList<CoinItem>()
+            for (c in coins) {
+                if (c.score >= 80) filtered.add(c)
+            }
+            renderCoins(filtered)
         }
 
         btnScan.setOnClickListener {
             Toast.makeText(this, "تم تحديث قراءة العملات حول 100K", Toast.LENGTH_SHORT).show()
-            renderCoins(coins.shuffled())
+            val shuffled = ArrayList(coins)
+            shuffled.shuffle()
+            renderCoins(shuffled)
         }
 
         controlsRow.addView(btnAll)
         controlsRow.addView(btnStrong)
         controlsRow.addView(btnScan)
 
-        coinsListContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
+        coinsListContainer = LinearLayout(this)
+        coinsListContainer.orientation = LinearLayout.VERTICAL
 
         wrapper.addView(controlsRow)
         wrapper.addView(coinsListContainer)
@@ -554,23 +532,16 @@ class MainActivity : Activity() {
         coinsListContainer.removeAllViews()
 
         for (item in list) {
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(30, 26, 30, 26)
-                background = boxDrawable(cCard, cBorder, 24f, 2)
-                val lp = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                lp.setMargins(0, 0, 0, 16)
-                layoutParams = lp
-            }
+            val card = LinearLayout(this)
+            card.orientation = LinearLayout.VERTICAL
+            card.setPadding(30, 26, 30, 26)
+            card.background = boxDrawable(cCard, cBorder, 24f, 2)
+            val cardLp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            cardLp.setMargins(0, 0, 0, 16)
+            card.layoutParams = cardLp
 
-            val topRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-
-            val tvName = TextView(this).apply {
-                text = "${item.name}  •  $${item.symbol}"
-        
+            val topRow = LinearLayout(this)
+            topRow.orienta
